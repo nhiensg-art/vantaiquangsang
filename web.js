@@ -55,31 +55,26 @@ $$('.phieuform').forEach(f=>{dien(f);
 const nhanh=$('#nhanh');if(nhanh){const d0=doc();for(const k of DV)if(d0[k])nhanh.elements[k].value=d0[k];const giu=()=>{const o={};for(const k of DV)o[k]=nhanh.elements[k].value;luu(o)};nhanh.oninput=giu;nhanh.onsubmit=e=>{e.preventDefault();giu();window.DI(nhanh.dataset.di)}}
 $$('[data-dv]').forEach(a=>a.addEventListener('click',()=>luu({dv:a.dataset.dv})));
 $$('[data-xe]').forEach(a=>a.addEventListener('click',()=>luu({xe:a.dataset.xe})));
-/* ---- Gợi ý địa chỉ bằng Google Maps: chỉ nạp khi khách chạm vào ô địa chỉ ---- */
-if(CT.thu){const f=$('#nhapkhoa');if(f){f.onsubmit=e=>{e.preventDefault();const k=f.khoa.value.trim(),b=$('.bao',f);if(!/^[\w-]{20,}$/.test(k)){b.textContent='Khóa chưa đúng. Khóa của Google là một dãy chữ và số liền nhau.';return}try{localStorage.khoaMaps=k;location.href=f.dataset.ve}catch(x){b.textContent='Trình duyệt đang chặn lưu dữ liệu. Anh chị tắt chế độ ẩn danh rồi thử lại.'}};
-  $('.xoa',f).onclick=()=>{try{localStorage.removeItem('khoaMaps')}catch(x){}f.khoa.value='';$('.bao',f).textContent='Đã xóa khóa khỏi máy này.'}}
-  try{KN.googleMaps=KN.googleMaps||localStorage.khoaMaps||''}catch(x){}}
-if(KN.googleMaps){let G=null,hong=false;const loiThu=t=>{if(CT.thu&&!$('#loithu')){const p=document.createElement('p');p.id='loithu';p.setAttribute('role','alert');p.textContent='Bản chạy thử: Google chưa trả địa chỉ. '+t;document.body.append(p)}};
-  window.gm_authFailure=()=>{hong=true;loiThu('Khóa sai hoặc chưa được phép.')};
-  const tai=()=>G=G||new Promise((ok,loi)=>{window.__gmap=()=>google.maps.importLibrary('places').then(ok,loi);const s=document.createElement('script');s.async=true;s.onerror=loi;
-    s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(KN.googleMaps)+'&v=weekly&language=vi&region=VN&loading=async&callback=__gmap';document.head.append(s)}).catch(()=>{hong=true;loiThu('Không tải được Google Maps.')});
+/* ---- Gợi ý địa chỉ bằng Goong (goong.io): chỉ hỏi khi khách gõ vào ô địa chỉ ---- */
+if(CT.thu){const f=$('#nhapkhoa');if(f){f.onsubmit=e=>{e.preventDefault();const k=f.khoa.value.trim(),b=$('.bao',f);if(!/^[\w-]{20,}$/.test(k)){b.textContent='Khóa chưa đúng. Khóa là một dãy chữ và số liền nhau.';return}try{localStorage.khoaGoong=k;location.href=f.dataset.ve}catch(x){b.textContent='Trình duyệt đang chặn lưu dữ liệu. Anh chị tắt chế độ ẩn danh rồi thử lại.'}};
+  $('.xoa',f).onclick=()=>{try{localStorage.removeItem('khoaGoong')}catch(x){}f.khoa.value='';$('.bao',f).textContent='Đã xóa khóa khỏi máy này.'}}
+  try{KN.goong=KN.goong||localStorage.khoaGoong||''}catch(x){}}
+if(KN.goong){let hong=false;const loiThu=t=>{if(CT.thu&&!$('#loithu')){const p=document.createElement('p');p.id='loithu';p.setAttribute('role','alert');p.textContent='Bản chạy thử: Goong chưa trả địa chỉ. '+t;document.body.append(p)}};
+  const hoi=async t=>{const q=new URLSearchParams({input:t,limit:5,has_deprecated_administrative_unit:true,api_key:KN.goong});if(CT.toaDo){q.set('location',CT.toaDo.join(','));q.set('radius',2000)}
+    const r=await fetch('https://rsapi.goong.io/v2/place/autocomplete?'+q),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401||r.status===403)hong=true;throw new Error((j.error&&j.error.message)||'Mã lỗi '+r.status)}return j.predictions||[]};
   $$('#nhanh input,.phieuform [name=tu],.phieuform [name=den]').forEach((o,stt)=>{
     const hopo=document.createElement('span'),ds=document.createElement('span'),id='goiy'+stt;hopo.className='dc';ds.className='goiy';ds.hidden=true;o.before(hopo);hopo.append(o,ds);
-    const ul=document.createElement('span');ul.id=id;ul.setAttribute('role','listbox');ul.setAttribute('aria-label','Địa chỉ gợi ý');const ghiG=document.createElement('span');ghiG.className='ghi';ghiG.setAttribute('role','img');ghiG.setAttribute('aria-label','Google Maps');ds.append(ul,ghiG);
+    const ul=document.createElement('span');ul.id=id;ul.setAttribute('role','listbox');ul.setAttribute('aria-label','Địa chỉ gợi ý');const ghiG=document.createElement('span');ghiG.className='ghi';ghiG.textContent='Dữ liệu địa chỉ: Goong';ds.append(ul,ghiG);
     for(const [k,v] of Object.entries({role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':id,autocomplete:'off'}))o.setAttribute(k,v);
-    let phien=null,hen=0,lan=0,kq=[],i=-1;
+    let hen=0,lan=0,kq=[],i=-1;
     const dong=()=>{ds.hidden=true;i=-1;o.setAttribute('aria-expanded','false');o.removeAttribute('aria-activedescendant')};
-    const chon=n=>{const p=kq[n];if(!p)return;lan++;clearTimeout(hen);o.value=p.text.text;phien=null;dong();o.dataset.chon=1;o.dispatchEvent(new Event('input',{bubbles:true}))};
+    const chon=n=>{const p=kq[n];if(!p)return;lan++;clearTimeout(hen);o.value=p.description;dong();o.dataset.chon=1;o.dispatchEvent(new Event('input',{bubbles:true}))};
     const toi=n=>{i=n;[...ul.children].forEach((c,j)=>{c.setAttribute('aria-selected',j===i);if(j===i)o.setAttribute('aria-activedescendant',c.id)})};
     const tim=async()=>{const t=o.value.trim(),l=++lan;if(t.length<3||hong)return dong();
-      try{const P=await tai();if(!P||l!==lan)return;phien=phien||new P.AutocompleteSessionToken();
-        const r={input:t,includedRegionCodes:['vn'],language:'vi',region:'vn',sessionToken:phien};if(CT.toaDo)r.locationBias={center:{lat:CT.toaDo[0],lng:CT.toaDo[1]},radius:50000};
-        const {suggestions}=await P.AutocompleteSuggestion.fetchAutocompleteSuggestions(r);if(l!==lan||document.activeElement!==o)return;
-        kq=suggestions.map(x=>x.placePrediction).filter(Boolean).slice(0,5);if(!kq.length)return dong();
-        ul.replaceChildren(...kq.map((p,n)=>{const e=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');e.id=id+'-'+n;e.setAttribute('role','option');b.textContent=p.mainText?p.mainText.text:p.text.text;s.textContent=p.secondaryText?p.secondaryText.text:'';e.append(b,s);
+      try{const ds_=await hoi(t);if(l!==lan||document.activeElement!==o)return;kq=ds_.slice(0,5);if(!kq.length)return dong();
+        ul.replaceChildren(...kq.map((p,n)=>{const e=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');e.id=id+'-'+n;e.setAttribute('role','option');const f=p.structured_formatting||{},c=p.deprecated_compound||{},cu=[c.commune,c.district].filter(Boolean).join(', ');b.textContent=f.main_text||p.description;s.textContent=(f.secondary_text||'')+(cu&&!(f.secondary_text||'').includes(cu)?' (trước là '+cu+')':'');e.append(b,s);
           e.onpointerdown=v=>v.preventDefault();e.onclick=v=>{v.preventDefault();chon(n)};return e}));
         i=-1;ds.hidden=false;o.setAttribute('aria-expanded','true');const cao=window.visualViewport?visualViewport.height:innerHeight,du=ds.getBoundingClientRect().bottom+(innerWidth<=760&&cao>innerHeight-120?84:12)-cao;if(du>0)scrollBy({top:Math.min(du,Math.max(0,o.getBoundingClientRect().top-120)),behavior:'smooth'})}catch(x){dong();loiThu(String(x&&x.message||x).slice(0,220))}};
-    o.addEventListener('focus',tai,{once:true});
     o.addEventListener('input',()=>{if(o.dataset.chon){delete o.dataset.chon;return}clearTimeout(hen);hen=setTimeout(tim,350)});
     o.addEventListener('blur',()=>{lan++;clearTimeout(hen);dong()});
     o.addEventListener('keydown',e=>{if(ds.hidden)return;const n=kq.length;if(e.key==='ArrowDown'){e.preventDefault();toi((i+1)%n)}else if(e.key==='ArrowUp'){e.preventDefault();toi((i-1+n)%n)}else if(e.key==='Enter'&&i>=0){e.preventDefault();chon(i)}else if(e.key==='Escape'){lan++;dong()}})})}
