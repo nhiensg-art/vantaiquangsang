@@ -55,29 +55,6 @@ $$('.phieuform').forEach(f=>{dien(f);
 const nhanh=$('#nhanh');if(nhanh){const d0=doc();for(const k of DV)if(d0[k])nhanh.elements[k].value=d0[k];const giu=()=>{const o={};for(const k of DV)o[k]=nhanh.elements[k].value;luu(o)};nhanh.oninput=giu;nhanh.onsubmit=e=>{e.preventDefault();giu();window.DI(nhanh.dataset.di)}}
 $$('[data-dv]').forEach(a=>a.addEventListener('click',()=>luu({dv:a.dataset.dv})));
 $$('[data-xe]').forEach(a=>a.addEventListener('click',()=>luu({xe:a.dataset.xe})));
-/* ---- Gợi ý địa chỉ bằng Goong (goong.io): chỉ hỏi khi khách gõ vào ô địa chỉ ---- */
-if(CT.thu){const f=$('#nhapkhoa');if(f){f.onsubmit=e=>{e.preventDefault();const k=f.khoa.value.trim(),b=$('.bao',f);if(!/^[\w-]{20,}$/.test(k)){b.textContent='Khóa chưa đúng. Khóa là một dãy chữ và số liền nhau.';return}try{localStorage.khoaGoong=k;location.href=f.dataset.ve}catch(x){b.textContent='Trình duyệt đang chặn lưu dữ liệu. Anh chị tắt chế độ ẩn danh rồi thử lại.'}};
-  $('.xoa',f).onclick=()=>{try{localStorage.removeItem('khoaGoong')}catch(x){}f.khoa.value='';$('.bao',f).textContent='Đã xóa khóa khỏi máy này.'}}
-  try{KN.goong=KN.goong||localStorage.khoaGoong||''}catch(x){}}
-if(KN.goong){let hong=false;const loiThu=t=>{if(CT.thu&&!$('#loithu')){const p=document.createElement('p');p.id='loithu';p.setAttribute('role','alert');p.textContent='Bản chạy thử: Goong chưa trả địa chỉ. '+t;document.body.append(p)}};
-  const hoi=async t=>{const q=new URLSearchParams({input:t,limit:5,has_deprecated_administrative_unit:true,api_key:KN.goong});if(CT.toaDo){q.set('location',CT.toaDo.join(','));q.set('radius',2000)}
-    const r=await fetch('https://rsapi.goong.io/v2/place/autocomplete?'+q),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401||r.status===403)hong=true;throw new Error((j.error&&j.error.message)||'Mã lỗi '+r.status)}return j.predictions||[]};
-  $$('#nhanh input,.phieuform [name=tu],.phieuform [name=den]').forEach((o,stt)=>{
-    const hopo=document.createElement('span'),ds=document.createElement('span'),id='goiy'+stt;hopo.className='dc';ds.className='goiy';ds.hidden=true;o.before(hopo);hopo.append(o,ds);
-    const ul=document.createElement('span');ul.id=id;ul.setAttribute('role','listbox');ul.setAttribute('aria-label','Địa chỉ gợi ý');const ghiG=document.createElement('span');ghiG.className='ghi';ghiG.textContent='Dữ liệu địa chỉ: Goong';ds.append(ul,ghiG);
-    for(const [k,v] of Object.entries({role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':id,autocomplete:'off'}))o.setAttribute(k,v);
-    let hen=0,lan=0,kq=[],i=-1;
-    const dong=()=>{ds.hidden=true;i=-1;o.setAttribute('aria-expanded','false');o.removeAttribute('aria-activedescendant')};
-    const chon=n=>{const p=kq[n];if(!p)return;lan++;clearTimeout(hen);o.value=p.description;dong();o.dataset.chon=1;o.dispatchEvent(new Event('input',{bubbles:true}))};
-    const toi=n=>{i=n;[...ul.children].forEach((c,j)=>{c.setAttribute('aria-selected',j===i);if(j===i)o.setAttribute('aria-activedescendant',c.id)})};
-    const tim=async()=>{const t=o.value.trim(),l=++lan;if(t.length<3||hong)return dong();
-      try{const ds_=await hoi(t);if(l!==lan||document.activeElement!==o)return;kq=ds_.slice(0,5);if(!kq.length)return dong();
-        ul.replaceChildren(...kq.map((p,n)=>{const e=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');e.id=id+'-'+n;e.setAttribute('role','option');const f=p.structured_formatting||{},c=p.deprecated_compound||{},cu=[c.commune,c.district].filter(Boolean).join(', ');b.textContent=f.main_text||p.description;s.textContent=(f.secondary_text||'')+(cu&&!(f.secondary_text||'').includes(cu)?' (trước là '+cu+')':'');e.append(b,s);
-          e.onpointerdown=v=>v.preventDefault();e.onclick=v=>{v.preventDefault();chon(n)};return e}));
-        i=-1;ds.hidden=false;o.setAttribute('aria-expanded','true');const cao=window.visualViewport?visualViewport.height:innerHeight,du=ds.getBoundingClientRect().bottom+(innerWidth<=760&&cao>innerHeight-120?84:12)-cao;if(du>0)scrollBy({top:Math.min(du,Math.max(0,o.getBoundingClientRect().top-120)),behavior:'smooth'})}catch(x){dong();loiThu(String(x&&x.message||x).slice(0,220))}};
-    o.addEventListener('input',()=>{if(o.dataset.chon){delete o.dataset.chon;return}clearTimeout(hen);hen=setTimeout(tim,350)});
-    o.addEventListener('blur',()=>{lan++;clearTimeout(hen);dong()});
-    o.addEventListener('keydown',e=>{if(ds.hidden)return;const n=kq.length;if(e.key==='ArrowDown'){e.preventDefault();toi((i+1)%n)}else if(e.key==='ArrowUp'){e.preventDefault();toi((i-1+n)%n)}else if(e.key==='Enter'&&i>=0){e.preventDefault();chon(i)}else if(e.key==='Escape'){lan++;dong()}})})}
 /* ---- Tính xe theo đồ ---- */
 $$('.tinh').forEach(T=>{const {mon,mau,xe}=JSON.parse($('script',T).textContent);let n=[...mau[1][1]];
   const vn=(x,k=1)=>x.toLocaleString('vi-VN',{maximumFractionDigits:k});
